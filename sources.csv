@@ -1,0 +1,6 @@
+id,name,url,unit,currency,search_url,route_codes
+aviasales,Авиасейлс,https://www.aviasales.ru/?params=STW1,пассажир,RUB,,
+trip.com,Trip.com,https://ru.trip.com/?locale=ru-RU&curr=RUB,пассажир,RUB,,
+tutu,Туту,https://www.tutu.ru/,пассажир,RUB,https://avia.tutu.ru/,MOW:491:Moskva;HAN:452:Hanoy
+onetwotrip,OneTwoTrip,https://www.onetwotrip.com/,пассажир,RUB,,
+yandex-travel,Яндекс Путешествия,https://travel.yandex.ru/avia/,пассажир,RUB,https://travel.yandex.ru/avia/search/result/,MOW:c213;HAN:c10552

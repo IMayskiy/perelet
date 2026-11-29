@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Локальное сравнение цен на авиабилеты и история проверок.">
+  <title>Перелёт — трекер авиабилетов</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Перелёт, главная"><span class="brand-icon" aria-hidden="true">✈</span> Перелёт</a>
+    <div class="side-content">
+      <div class="side-title"><h2>Мои поиски</h2><button class="icon-button add-search" type="button" id="add-search" aria-label="Добавить поиск">+</button></div>
+      <nav id="search-list" aria-label="Сохранённые поиски"></nav>
+      <a class="history-nav" href="#project-history">Вся история</a>
+    </div>
+    <div class="side-footer"><span aria-hidden="true"></span> Локальное приложение</div>
+  </aside>
+  <main>
+    <header class="page-header">
+      <div><p class="eyebrow">Личный трекер</p><h1>Авиабилеты</h1></div>
+      <button class="button button-neutral" id="edit-search" type="button">Настройки поиска</button>
+    </header>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <p id="sources-error" class="notice error" role="status" hidden></p>
+    <section id="workspace" hidden aria-label="Активный поиск">
+      <section class="route-panel" aria-labelledby="route-title">
+        <div class="route-content">
+          <p class="route-type" id="route-type"></p>
+          <h2 class="route-name" id="route-title"><span id="route-from"></span><span class="route-path" aria-hidden="true"><span>✈</span></span><span id="route-to"></span></h2>
+          <div class="route-meta"><span id="route-dates"></span><span id="route-passengers"></span><span id="route-baggage"></span></div>
+        </div>
+        <div class="route-actions">
+          <button class="button button-primary" type="button" id="check-now"><span class="check-icon" aria-hidden="true">↻</span><span id="check-label">Проверить сейчас</span></button>
+          <button class="button button-neutral stop-check" type="button" id="stop-check" hidden>Остановить</button>
+          <span id="route-activity" class="route-activity" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="results" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div><h2 id="results-title">Предложения</h2><p id="results-caption"></p></div>
+        </div>
+        <div class="offer-groups" id="offer-groups"></div>
+        <template id="offer-table-template">
+          <table class="offers-table">
+            <thead><tr><th scope="col">Авиакомпания</th><th scope="col">Маршрут</th><th scope="col">Багаж</th><th scope="col">Цена за всех</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </template>
+        <div id="result-empty" class="empty" hidden></div>
+        <button class="text-button" id="manual-open" type="button">Записать цену с сайта вручную</button>
+      </section>
+
+      <details class="date-coverage" id="date-coverage" hidden>
+        <summary id="date-coverage-summary">Цены по датам</summary>
+        <div class="table-wrap">
+          <table><thead><tr id="date-columns"></tr></thead><tbody id="date-rows"></tbody></table>
+        </div>
+      </details>
+
+    </section>
+    <div class="empty first-search" id="no-search" hidden><h2>Сохраните маршрут</h2><p>Выберите города, даты поездки и условия багажа.</p><button type="button" class="button button-primary" id="empty-add">Добавить поиск</button></div>
+    <section class="history" id="project-history" aria-labelledby="history-title">
+      <div class="section-heading">
+        <div><h2 id="history-title">История запросов</h2><p id="history-count"></p></div>
+        <button class="button button-neutral" id="history-download" type="button">Скачать</button>
+      </div>
+      <p class="notice" id="history-download-status" role="status" hidden></p>
+      <div class="history-filters">
+        <label>Запрос<select id="history-query"></select></label>
+        <label>Площадка<select id="history-source"></select></label>
+        <button id="delete-history-direction" class="text-button danger" type="button" hidden>Удалить направление и историю</button>
+      </div>
+      <p class="notice error" id="history-error" role="status" hidden></p>
+      <div class="history-groups" id="history-groups" hidden></div>
+      <div class="empty" id="history-empty" hidden>Подходящих записей нет.</div>
+      <template id="history-table-template">
+        <table class="project-history-table"><thead><tr><th scope="col">Когда проверили</th><th scope="col">Маршрут и даты</th><th scope="col">Площадка</th><th scope="col">Цена</th><th scope="col">Результат</th></tr></thead><tbody></tbody></table>
+      </template>
+    </section>
+  </main>
+
+  <dialog id="history-download-dialog" aria-labelledby="download-title">
+    <form id="history-download-form">
+      <div class="dialog-heading"><h2 id="download-title">Скачать историю</h2></div>
+      <div class="form-grid">
+        <label class="form-wide">Формат файла
+          <select name="format" autofocus>
+            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="csv">CSV (.csv)</option>
+          </select>
+        </label>
+        <div class="form-wide folder-field">
+          <label for="history-folder-path">Папка сохранения</label>
+          <div class="folder-path">
+            <input id="history-folder-path" name="folder" type="text" required autocomplete="off" spellcheck="false">
+            <button class="button button-neutral" id="browse-history-folder" type="button">Открыть</button>
+          </div>
+        </div>
+      </div>
+      <p class="field-hint save-hint" id="history-download-progress" role="status" hidden>Сохраняем файл…</p>
+      <p class="form-error" id="history-download-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-neutral" id="history-download-cancel" type="button" data-close="history-download-dialog">Отмена</button>
+        <button class="button button-dark" id="history-download-save" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="history-folder-dialog" aria-labelledby="folder-title">
+    <div class="dialog-heading"><h2 id="folder-title">Выберите папку</h2></div>
+    <form id="history-folder-navigation" class="folder-field">
+      <label class="folder-label" for="folder-picker-path">Текущая папка</label>
+      <div class="folder-path">
+        <input id="folder-picker-path" type="text" autocomplete="off" spellcheck="false" autofocus>
+        <button class="button button-neutral" type="submit">Перейти</button>
+      </div>
+    </form>
+    <div class="folder-controls">
+      <button class="text-button" id="folder-picker-downloads" type="button">Загрузки</button>
+      <button class="text-button" id="folder-picker-computer" type="button">Этот компьютер</button>
+      <button class="text-button" id="folder-picker-parent" type="button" disabled>На уровень выше</button>
+    </div>
+    <div class="folder-list" id="folder-picker-list" role="group" aria-label="Папки в текущем расположении"></div>
+    <p class="form-error" id="folder-picker-error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button class="button button-neutral" type="button" data-close="history-folder-dialog">Отмена</button>
+      <button class="button button-dark" id="folder-picker-select" type="button" disabled>Выбрать папку</button>
+    </div>
+  </dialog>
+
+  <dialog id="search-dialog">
+    <form id="search-form">
+      <div class="dialog-heading"><h2 id="search-form-title">Настройки поиска</h2><button type="button" data-close="search-dialog" class="icon-button" aria-label="Закрыть">×</button></div>
+      <div class="form-grid">
+        <div class="place-field">
+          <label for="place-from">Откуда</label>
+          <input id="place-from" name="from" required maxlength="90" placeholder="Город или аэропорт" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places-from" aria-describedby="airport-help">
+          <ul class="place-options" id="places-from" role="listbox" aria-label="Аэропорты отправления" hidden></ul>
+        </div>
+        <div class="place-field">
+          <label for="place-to">Куда</label>
+          <input id="place-to" name="to" required maxlength="90" placeholder="Город или аэропорт" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places-to" aria-describedby="airport-help">
+          <ul class="place-options" id="places-to" role="listbox" aria-label="Аэропорты назначения" hidden></ul>
+        </div>
+        <p class="field-hint form-wide" id="airport-help">Введите название или код. Выберите город для поиска по всем его аэропортам.</p>
+        <fieldset class="date-mode form-wide">
+          <legend>Даты поездки</legend>
+          <div class="date-options">
+            <label><input name="dateMode" type="radio" value="exact" checked> Точные даты</label>
+            <label><input name="dateMode" type="radio" value="flexible"> Гибкие даты</label>
+          </div>
+        </fieldset>
+        <div class="date-fields form-wide" id="exact-dates">
+          <label><span>Вылет</span><input name="departure" type="date" required></label>
+          <label><span>Обратно <span class="field-hint">необязательно</span></span><input name="returnDate" type="date"></label>
+        </div>
+        <div class="date-fields form-wide" id="flexible-dates" hidden>
+          <label><span>Вылет с</span><input name="flexDeparture" type="date" required disabled></label>
+          <label><span>Вылет по</span><input name="departureEnd" type="date" required disabled></label>
+          <label class="form-wide"><span>Дней между вылетами</span><input name="stayDays" type="number" min="0" max="364" placeholder="Например, 15" aria-describedby="flex-hint" disabled></label>
+          <p class="field-hint form-wide" id="flex-hint">Период вылета до 31 дня. Для перелёта в одну сторону оставьте число дней пустым.</p>
+        </div>
+        <label>Взрослые<input name="adults" type="number" min="1" max="9" required></label>
+        <label>Пересадки<select name="maxStops"><option value="any">Любое число</option><option value="0">Только прямые</option><option value="1">Не больше одной</option></select></label>
+        <label class="form-wide">Бюджет за всех, ₽ <span class="field-hint">необязательно</span><input name="target" type="number" min="1" max="99999999" placeholder="Например, 120 000"></label>
+        <label class="check-field form-wide"><input name="checkedBag" type="checkbox"> Зарегистрированный багаж каждому в обе стороны</label>
+      </div>
+      <p id="search-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="delete-search" class="text-button danger" type="button">Удалить направление и историю</button><button class="button button-dark" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-warning">
+    <form id="delete-form">
+      <div class="dialog-heading"><h2 id="delete-title">Удалить направление?</h2></div>
+      <p class="delete-route" id="delete-route"></p>
+      <p id="delete-warning">Все сохранённые поиски по этому направлению и их история за все даты будут удалены из приложения без возможности восстановления.</p>
+      <p class="field-hint delete-hint">Отдельные архивные файлы и скачанные копии останутся на диске.</p>
+      <p class="form-error" id="delete-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-delete" class="button button-neutral" type="button" data-close="delete-dialog" autofocus>Отмена</button>
+        <button id="confirm-delete" class="button button-danger" type="submit">Удалить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="manual-dialog">
+    <form id="manual-form">
+      <div class="dialog-heading"><h2>Записать цену вручную</h2><button type="button" data-close="manual-dialog" class="icon-button" aria-label="Закрыть">×</button></div>
+      <p class="field-hint">Введите показанную на сайте цену за поездку и укажите, за кого она рассчитана.</p>
+      <div class="form-grid">
+        <label>Площадка<select name="source" required></select></label>
+        <label><span id="manual-price-label">Цена</span><input name="price" type="number" min="1" max="99999999" required></label>
+        <label class="form-wide">Цена указана<select name="priceBasis"><option value="total">За всех взрослых</option><option value="person">За одного взрослого</option></select></label>
+        <label>Авиакомпания<input name="carrier" maxlength="100" placeholder="Air China"></label>
+        <label>Макс. пересадок в одну сторону<input name="stops" type="number" min="0" max="8"></label>
+        <label class="form-wide">Норма багажа<input name="baggageLabel" maxlength="120" placeholder="Например, 23 кг на человека"></label>
+        <label class="check-field form-wide"><input name="checkedBag" type="checkbox"> Багаж включён для всех взрослых на всём маршруте</label>
+      </div>
+      <p id="manual-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-dark" type="submit">Сохранить цену</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
